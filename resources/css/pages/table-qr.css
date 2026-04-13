@@ -1,0 +1,24 @@
+@media print {
+	body:has([data-table-qr-page]) * {
+		visibility: hidden;
+	}
+
+	body:has([data-table-qr-page]) .qr-print-card,
+	body:has([data-table-qr-page]) .qr-print-card * {
+		visibility: visible;
+	}
+
+	body:has([data-table-qr-page]) .qr-print-card {
+		position: absolute;
+		left: 0;
+		top: 0;
+	}
+
+	body:has([data-table-qr-page]) nav,
+	body:has([data-table-qr-page]) header,
+	body:has([data-table-qr-page]) .qr-print-instructions,
+	body:has([data-table-qr-page]) .qr-print-actions,
+	body:has([data-table-qr-page]) .qr-print-tips {
+		display: none !important;
+	}
+}

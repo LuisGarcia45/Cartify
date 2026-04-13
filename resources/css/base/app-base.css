@@ -1,0 +1,86 @@
+@layer base {
+	:root {
+		--app-bg: #bfd4ee;
+		--app-bg-soft: #f5faff;
+		--app-panel: rgba(241, 247, 255, 0.9);
+		--app-panel-strong: rgba(255, 255, 255, 0.97);
+		--app-panel-soft: rgba(219, 233, 249, 0.84);
+		--app-stroke: rgba(28, 72, 126, 0.16);
+		--app-stroke-strong: rgba(17, 48, 95, 0.28);
+		--app-ink: #102746;
+		--app-muted: #58718d;
+		--app-brand: #2563eb;
+		--app-brand-deep: #163f86;
+		--app-brand-soft: rgba(37, 99, 235, 0.14);
+		--app-brand-glow: rgba(37, 99, 235, 0.26);
+		--app-accent: #4da3ff;
+		--app-accent-soft: rgba(77, 163, 255, 0.14);
+		--app-highlight: #93c5fd;
+		--app-highlight-soft: rgba(147, 197, 253, 0.22);
+		--app-success: #23845f;
+		--app-danger: #c84b5c;
+		--app-shadow: 0 30px 90px rgba(17, 56, 110, 0.14);
+	}
+
+	html {
+		scroll-behavior: smooth;
+	}
+
+	body {
+		color: var(--app-ink);
+		background:
+			radial-gradient(circle at top left, rgba(37, 99, 235, 0.26), transparent 30%),
+			radial-gradient(circle at top right, rgba(96, 165, 250, 0.2), transparent 24%),
+			radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.16), transparent 22%),
+			radial-gradient(circle at bottom right, rgba(147, 197, 253, 0.22), transparent 28%),
+			linear-gradient(180deg, #f7fbff 0%, #eef5ff 22%, #deebfb 62%, var(--app-bg) 100%);
+		background-attachment: fixed;
+	}
+
+	::selection {
+		background: rgba(27, 86, 184, 0.22);
+		color: var(--app-ink);
+	}
+
+	h1, h2, h3, h4 {
+		letter-spacing: -0.02em;
+	}
+
+	input,
+	select,
+	textarea {
+		transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+	}
+
+	input:focus,
+	select:focus,
+	textarea:focus {
+		box-shadow: 0 0 0 4px rgba(27, 86, 184, 0.16);
+	}
+
+	::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+
+	::-webkit-scrollbar-track {
+		background: rgba(255, 255, 255, 0.35);
+	}
+
+	::-webkit-scrollbar-thumb {
+		background: rgba(27, 86, 184, 0.28);
+		border-radius: 999px;
+	}
+
+	::-webkit-scrollbar-thumb:hover {
+		background: rgba(15, 50, 104, 0.5);
+	}
+
+	[x-cloak] {
+		display: none !important;
+	}
+
+	iconify-icon {
+		display: block;
+	}
+}

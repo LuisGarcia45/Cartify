@@ -1,0 +1,105 @@
+.reports-chart-shell {
+	height: 300px;
+}
+
+.system-page .dt-container {
+	margin-top: 1rem;
+	color: var(--app-ink);
+}
+
+.system-page .dt-layout-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 0.9rem;
+	flex-wrap: wrap;
+}
+
+.system-page .dt-layout-cell {
+	margin: 0;
+}
+
+.system-page .dt-length,
+.system-page .dt-search,
+.system-page .dt-info {
+	font-size: 0.9rem;
+	color: var(--app-muted);
+}
+
+.system-page .dt-length select,
+.system-page .dt-search input {
+	border: 1px solid var(--app-stroke);
+	border-radius: 1rem;
+	background: rgba(255, 255, 255, 0.86);
+	color: var(--app-ink);
+	padding: 0.65rem 0.9rem;
+	min-height: 44px;
+	box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+.system-page .dt-search input {
+	min-width: 260px;
+}
+
+.system-page table.dataTable {
+	width: 100% !important;
+	border-collapse: collapse;
+	margin: 0;
+	border-spacing: 0;
+}
+
+.system-page table.dataTable thead th {
+	padding: 0.9rem 0.75rem;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--app-muted);
+	border-bottom: 1px solid var(--app-stroke);
+	background: transparent;
+}
+
+.system-page table.dataTable tbody td {
+	padding: 0.9rem 0.75rem;
+	border-bottom: 1px solid var(--app-stroke);
+	color: var(--app-ink);
+	vertical-align: middle;
+}
+
+.system-page table.dataTable tbody tr:hover {
+	background: rgba(29, 99, 201, 0.04);
+}
+
+.system-page .dt-paging .dt-paging-button {
+	border-radius: 999px;
+	border: 1px solid var(--app-stroke) !important;
+	background: rgba(255, 255, 255, 0.86) !important;
+	color: var(--app-ink) !important;
+	padding: 0.45rem 0.8rem !important;
+	margin-left: 0.35rem;
+	box-shadow: none !important;
+}
+
+.system-page .dt-paging .dt-paging-button.current,
+.system-page .dt-paging .dt-paging-button.current:hover {
+	background: var(--app-brand) !important;
+	border-color: var(--app-brand) !important;
+	color: #fff !important;
+}
+
+.system-page .dt-paging .dt-paging-button:hover {
+	background: rgba(29, 99, 201, 0.08) !important;
+	border-color: rgba(29, 99, 201, 0.24) !important;
+	color: var(--app-brand-deep) !important;
+}
+
+@media (max-width: 768px) {
+	.system-page .dt-search input {
+		min-width: 100%;
+	}
+
+	.system-page .dt-layout-row {
+		align-items: stretch;
+	}
+}

@@ -1,0 +1,200 @@
+@layer components {
+	.app-surface {
+		background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), var(--app-panel));
+		border: 1px solid var(--app-stroke);
+		box-shadow: var(--app-shadow);
+		backdrop-filter: blur(16px);
+	}
+
+	.app-surface-strong {
+		background: linear-gradient(180deg, rgba(255, 255, 255, 1), var(--app-panel-strong));
+		border: 1px solid var(--app-stroke-strong);
+		box-shadow: 0 22px 52px rgba(15, 50, 104, 0.1);
+	}
+
+	.app-heading-chip {
+		@apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em];
+		color: var(--app-brand-deep);
+		background: var(--app-brand-soft);
+		border: 1px solid rgba(27, 86, 184, 0.22);
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+	}
+
+	.app-primary-btn {
+		@apply inline-flex items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-semibold text-white transition;
+		background: linear-gradient(135deg, #3b82f6 0%, var(--app-brand) 44%, var(--app-brand-deep) 100%);
+		box-shadow: 0 18px 34px rgba(37, 99, 235, 0.3);
+	}
+
+	.app-primary-btn:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 22px 40px rgba(17, 56, 110, 0.34);
+		filter: saturate(1.08);
+	}
+
+	.app-muted-btn {
+		@apply inline-flex items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-medium transition;
+		color: var(--app-ink);
+		background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(231, 241, 255, 0.95), rgba(219, 234, 254, 0.9));
+		border: 1px solid var(--app-stroke);
+		box-shadow: 0 14px 26px rgba(17, 56, 110, 0.08);
+	}
+
+	.app-muted-btn:hover {
+		background: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(224, 237, 255, 1), rgba(213, 229, 252, 0.98));
+		border-color: rgba(37, 99, 235, 0.24);
+		color: var(--app-brand-deep);
+		box-shadow: 0 18px 30px rgba(37, 99, 235, 0.12);
+	}
+
+	.app-shell-panel {
+		background:
+			radial-gradient(circle at top right, rgba(37, 99, 235, 0.12), transparent 30%),
+			radial-gradient(circle at bottom left, rgba(147, 197, 253, 0.16), transparent 26%),
+			linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(236, 244, 255, 0.96));
+		border: 1px solid var(--app-stroke);
+		box-shadow: 0 24px 50px rgba(17, 56, 110, 0.1);
+		backdrop-filter: blur(14px);
+	}
+
+	.app-shell-panel-soft {
+		background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(96, 165, 250, 0.12), rgba(224, 238, 255, 0.96));
+		border: 1px solid rgba(37, 99, 235, 0.18);
+		box-shadow: 0 22px 44px rgba(17, 56, 110, 0.12);
+	}
+
+	.app-stat-card {
+		background:
+			linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(234, 243, 255, 0.96));
+		border: 1px solid rgba(28, 72, 126, 0.14);
+		box-shadow: 0 18px 34px rgba(17, 56, 110, 0.08);
+		position: relative;
+		overflow: hidden;
+	}
+
+	.app-stat-card::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto auto 0;
+		height: 4px;
+		width: 100%;
+		background: linear-gradient(90deg, var(--app-brand-deep), var(--app-brand), var(--app-accent), var(--app-highlight));
+	}
+
+	.app-input {
+		@apply rounded-2xl px-4 py-3 shadow-none;
+		border-color: var(--app-stroke);
+		background: rgba(255, 255, 255, 0.98);
+		color: var(--app-ink);
+	}
+
+	.app-input::placeholder {
+		color: color-mix(in srgb, var(--app-muted) 72%, white 28%);
+	}
+
+	.app-input:focus {
+		border-color: color-mix(in srgb, var(--app-brand) 72%, white 28%);
+		--tw-ring-color: rgba(37, 99, 235, 0.18);
+	}
+
+	.app-label {
+		color: color-mix(in srgb, var(--app-ink) 82%, white 18%);
+	}
+
+	.app-badge {
+		@apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+	}
+
+	.app-badge-brand {
+		background: rgba(37, 99, 235, 0.14);
+		color: var(--app-brand-deep);
+	}
+
+	.app-badge-neutral {
+		background: rgba(97, 117, 138, 0.12);
+		color: color-mix(in srgb, var(--app-ink) 78%, white 22%);
+	}
+
+	.app-badge-success {
+		background: rgba(35, 132, 95, 0.15);
+		color: var(--app-success);
+	}
+
+	.app-badge-warning {
+		background: rgba(245, 158, 11, 0.16);
+		color: #b45309;
+	}
+
+	.app-note {
+		@apply rounded-[24px] border p-4;
+	}
+
+	.app-note-brand {
+		background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(191, 219, 254, 0.16), rgba(255, 255, 255, 0.92));
+		border-color: rgba(37, 99, 235, 0.14);
+	}
+
+	.app-note-neutral {
+		background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(240, 246, 255, 0.9));
+		border-color: var(--app-stroke);
+	}
+
+	.app-form-actions {
+		@apply flex flex-wrap items-center gap-3;
+	}
+
+	.app-soft-link {
+		@apply text-sm font-medium transition;
+		color: var(--app-muted);
+	}
+
+	.app-soft-link:hover {
+		color: var(--app-brand-deep);
+	}
+
+	.app-mini-stat {
+		@apply rounded-[22px] border px-4 py-4;
+		background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(235, 244, 255, 0.94));
+		border-color: rgba(28, 72, 126, 0.12);
+	}
+
+	.app-page-title-row {
+		@apply flex items-start gap-4;
+	}
+
+	.app-page-icon {
+		@apply inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-[22px];
+		background: linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(96, 165, 250, 0.14), rgba(255, 255, 255, 0.9));
+		border: 1px solid rgba(37, 99, 235, 0.16);
+		box-shadow: 0 16px 30px rgba(17, 56, 110, 0.1);
+		color: var(--app-brand-deep);
+	}
+
+	.app-page-icon iconify-icon {
+		font-size: 1.6rem;
+	}
+
+	.app-stat-head {
+		@apply mb-3 flex items-center justify-between gap-3;
+	}
+
+	.app-stat-icon {
+		@apply inline-flex h-10 w-10 items-center justify-center rounded-2xl;
+		background: rgba(37, 99, 235, 0.1);
+		color: var(--app-brand-deep);
+	}
+
+	.app-stat-icon iconify-icon {
+		font-size: 1.2rem;
+	}
+
+	.app-empty-icon {
+		@apply mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-[20px];
+		background: rgba(37, 99, 235, 0.1);
+		color: var(--app-brand-deep);
+	}
+
+	.app-empty-icon iconify-icon {
+		font-size: 1.8rem;
+	}
+}

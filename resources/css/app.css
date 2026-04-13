@@ -1,0 +1,15 @@
+@import '/resources/css/base/app-base.css';
+@import '/resources/css/components/app-components.css';
+@import '/resources/css/utilities/app-utilities.css';
+@import '/resources/css/pages/welcome.css';
+@import '/resources/css/pages/auth.css';
+@import '/resources/css/pages/public-menu.css';
+@import '/resources/css/pages/table-qr.css';
+@import '/resources/css/pages/reports.css';
+@import '/resources/css/pages/menu.css';
+@import '/resources/css/pages/system.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+

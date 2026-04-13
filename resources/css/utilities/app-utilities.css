@@ -1,0 +1,8 @@
+.app-scrollbar-none {
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.app-scrollbar-none::-webkit-scrollbar {
+	display: none;
+}

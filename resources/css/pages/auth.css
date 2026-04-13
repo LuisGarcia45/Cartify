@@ -1,0 +1,37 @@
+@keyframes authFloat {
+	0%, 100% { transform: translateY(0); }
+	50% { transform: translateY(-8px); }
+}
+
+@keyframes authGlowDrift {
+	0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+	50% { transform: translate3d(0, -4px, 0) scale(1.03); }
+}
+
+.auth-float {
+	animation: authFloat 7s ease-in-out infinite;
+}
+
+.auth-card {
+	transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease;
+}
+
+.auth-card:hover {
+	transform: translateY(-5px);
+	box-shadow: 0 24px 60px rgba(30, 64, 175, 0.12);
+}
+
+.auth-card:hover iconify-icon,
+.auth-brand:hover iconify-icon {
+	animation: authGlowDrift 0.8s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.auth-float,
+	.auth-card,
+	.auth-brand iconify-icon,
+	.auth-card iconify-icon {
+		animation: none;
+		transition: none;
+	}
+}

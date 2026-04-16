@@ -102,13 +102,60 @@ class OrderEditingService
                 'notes' => filled($notes) ? $notes : null,
             ]);
 
-            $this->pricing->syncOrderTotals($order->fresh(['restaurant', 'items.product', 'items.combo', 'allDiscounts.orderPromotion']));
+            $totalBefore = round((float) $order->fresh()->total, 2);
+
+            $this->pricing->syncOrderTotals(
+                $order->fresh(['restaurant', 'items.product', 'items.combo', 'allDiscounts.orderPromotion']),
+                now()
+            );
+
+            $freshOrder = $order->fresh(['items']);
+            $totalAfter = round((float) $freshOrder->total, 2);
+
+            $addedItems   = [];
+            $removedItems = [];
+            $modifiedItems = [];
+
+            foreach ($normalizedItems as $item) {
+                if (! $item['order_item_id']) {
+                    $addedItems[] = [
+                        'item_type'  => $item['item_type'],
+                        'product_id' => $item['product_id'] ?: null,
+                        'combo_id'   => $item['combo_id'] ?: null,
+                        'quantity'   => $item['quantity'],
+                    ];
+                }
+            }
+
+            foreach ($existingItems as $existingItem) {
+                $requestedItem = $normalizedItems->firstWhere('order_item_id', $existingItem->id);
+                if (! $requestedItem) {
+                    $removedItems[] = [
+                        'item_type'  => $existingItem->combo_id ? OrderItem::TYPE_COMBO : OrderItem::TYPE_PRODUCT,
+                        'product_id' => $existingItem->product_id,
+                        'combo_id'   => $existingItem->combo_id,
+                        'quantity'   => $existingItem->quantity,
+                    ];
+                } elseif ((int) $requestedItem['quantity'] !== (int) $existingItem->quantity) {
+                    $modifiedItems[] = [
+                        'order_item_id' => $existingItem->id,
+                        'from_quantity' => (int) $existingItem->quantity,
+                        'to_quantity'   => (int) $requestedItem['quantity'],
+                    ];
+                }
+            }
 
             $order->recordAction(OrderActionLog::ACTION_ORDER_EDITED, $performedByUserId, [
                 'from_status' => $order->status,
-                'to_status' => $order->status,
-                'meta' => [
-                    'line_count' => $normalizedItems->count(),
+                'to_status'   => $order->status,
+                'meta'        => [
+                    'total_before'   => $totalBefore,
+                    'total_after'    => $totalAfter,
+                    'line_count'     => $normalizedItems->count(),
+                    'added_items'    => $addedItems,
+                    'removed_items'  => $removedItems,
+                    'modified_items' => $modifiedItems,
+                    'notes_changed'  => ($order->notes ?? '') !== (filled($notes) ? $notes : ''),
                 ],
             ]);
         });
@@ -232,32 +279,44 @@ class OrderEditingService
 
             if ($item['item_type'] === OrderItem::TYPE_COMBO) {
                 $combo = $combos->get($item['combo_id']);
-                $unitPrice = (float) $combo->price;
+
+                $existingItemForCombo = $existingItems->first(
+                    fn (OrderItem $ei) => (int) $ei->combo_id === (int) $item['combo_id']
+                );
+                $unitPrice = $existingItemForCombo
+                    ? (float) $existingItemForCombo->unit_price
+                    : (float) $combo->price;
 
                 $order->items()->create(OrderItem::creationAttributes([
-                    'combo_id' => $combo->id,
-                    'item_type' => OrderItem::TYPE_COMBO,
-                    'item_name' => $combo->name,
-                    'quantity' => $item['quantity'],
+                    'combo_id'   => $combo->id,
+                    'item_type'  => OrderItem::TYPE_COMBO,
+                    'item_name'  => $combo->name,
+                    'quantity'   => $item['quantity'],
                     'unit_price' => $unitPrice,
-                    'subtotal' => round($unitPrice * $item['quantity'], 2),
-                    'notes' => $item['notes'],
+                    'subtotal'   => round($unitPrice * $item['quantity'], 2),
+                    'notes'      => $item['notes'],
                 ]));
 
                 continue;
             }
 
             $product = $products->get($item['product_id']);
-            $unitPrice = (float) $product->price;
+
+            $existingItemForProduct = $existingItems->first(
+                fn (OrderItem $ei) => (int) $ei->product_id === (int) $item['product_id']
+            );
+            $unitPrice = $existingItemForProduct
+                ? (float) $existingItemForProduct->unit_price
+                : (float) $product->price;
 
             $order->items()->create(OrderItem::creationAttributes([
                 'product_id' => $product->id,
-                'item_type' => OrderItem::TYPE_PRODUCT,
-                'item_name' => $product->name,
-                'quantity' => $item['quantity'],
+                'item_type'  => OrderItem::TYPE_PRODUCT,
+                'item_name'  => $product->name,
+                'quantity'   => $item['quantity'],
                 'unit_price' => $unitPrice,
-                'subtotal' => round($unitPrice * $item['quantity'], 2),
-                'notes' => $item['notes'],
+                'subtotal'   => round($unitPrice * $item['quantity'], 2),
+                'notes'      => $item['notes'],
             ]));
         }
     }
@@ -277,9 +336,18 @@ class OrderEditingService
 
             $newStock = (int) $product->stock_quantity - (int) $delta;
 
-            $product->update([
-                'stock_quantity' => max(0, $newStock),
-            ]);
+            if ($newStock < 0) {
+                throw new RuntimeException(
+                    sprintf(
+                        'Stock insuficiente para "%s": disponible %d, requerido %d adicional.',
+                        $product->name,
+                        (int) $product->stock_quantity,
+                        (int) $delta
+                    )
+                );
+            }
+
+            $product->update(['stock_quantity' => $newStock]);
         }
     }
 }

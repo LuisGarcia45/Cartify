@@ -368,7 +368,7 @@ class OrdersPanel extends Component
         }
 
         try {
-            $order->cancel((int) Auth::id());
+            $order->safeTransitionTo('cancelled', (int) Auth::id());
         } catch (\DomainException $exception) {
             $this->confirmCancelOrderId = null;
             session()->flash('error', $exception->getMessage());
@@ -397,14 +397,8 @@ class OrdersPanel extends Component
             return;
         }
 
-        if ($newStatus === 'paid') {
-            session()->flash('error', 'Registra el cobro desde Cobros para exigir entrega y método de pago.');
-
-            return;
-        }
-
         try {
-            $order->transitionTo((string) $newStatus, (int) Auth::id());
+            $order->safeTransitionTo((string) $newStatus, (int) Auth::id());
         } catch (\DomainException | \InvalidArgumentException $exception) {
             session()->flash('error', $exception->getMessage());
 
@@ -502,19 +496,25 @@ class OrdersPanel extends Component
 
     private function syncRestaurantContext(bool $force = false): void
     {
-        $restaurantId = Auth::user()?->restaurant?->id;
+        $restaurantId = $this->currentUser()?->restaurant?->id;
 
         if (! $force && $this->activeRestaurantId === $restaurantId) {
             return;
         }
 
-        $this->activeRestaurantId = $restaurantId;
-        $this->confirmCancelOrderId = null;
-
-        if ($this->editingOrderId) {
-            $this->closeEditor();
+        if ($this->activeRestaurantId !== null && $this->activeRestaurantId !== $restaurantId) {
+            $this->dispatch('notify', type: 'warning', message: 'La sucursal activa cambió. Se recargó la vista con la nueva sucursal.');
         }
 
+        $this->activeRestaurantId     = $restaurantId;
+        $this->editingOrderId         = null;
+        $this->editingOrderNumber     = null;
+        $this->editorNotes            = '';
+        $this->editorSearch           = '';
+        $this->editorProducts         = [];
+        $this->editorCombos           = [];
+        $this->editableItems          = [];
+        $this->confirmCancelOrderId   = null;
         $this->loadOrders();
     }
 

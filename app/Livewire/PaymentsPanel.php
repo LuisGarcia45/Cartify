@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\User;
 use App\Services\OrderPricingService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class PaymentsPanel extends Component
@@ -41,8 +42,20 @@ class PaymentsPanel extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
+        $restaurant = $user?->restaurant;
 
-        return (bool) $user?->meetsAccessLevel(User::ACCESS_LEVEL_PROFESSIONAL);
+        if (! $user || ! $restaurant) {
+            return false;
+        }
+
+        $ownerMeetsPlan = $restaurant->user->meetsAccessLevel(User::ACCESS_LEVEL_PROFESSIONAL);
+
+        $hasRole = $user->hasRestaurantRole([
+            \App\Models\RestaurantStaffAssignment::ROLE_OWNER,
+            \App\Models\RestaurantStaffAssignment::ROLE_MANAGER,
+        ], $restaurant);
+
+        return $ownerMeetsPlan && $hasRole;
     }
 
     public function applyDiscount(int $orderId): void
@@ -130,33 +143,53 @@ class PaymentsPanel extends Component
         ]);
 
         $restaurant = Auth::user()?->restaurant;
-        $order = Order::query()
+        $initialOrder = Order::query()
             ->whereKey($orderId)
             ->where('restaurant_id', $restaurant?->id)
             ->first();
 
-        if (! $order) {
+        if (! $initialOrder) {
             abort(403);
-        }
-
-        if ($message = $order->paymentCollectionErrorMessage()) {
-            $this->lastCollectedOrderId = $order->id;
-            if ($order->status !== 'paid') {
-                $this->addError('selectedPaymentMethods.'.$orderId, $message);
-            }
-
-            $this->loadPayments();
-            $this->dispatch('notify', type: $order->status === 'paid' ? 'success' : 'error', message: $message);
-
-            return;
         }
 
         $paymentMethod = $validated['selectedPaymentMethods'][$orderId];
 
-        $order->markAsPaid(Auth::id(), $paymentMethod);
-        event(new RestaurantOrdersUpdated((int) $order->restaurant_id, (int) $order->id, 'paid'));
+        try {
+            DB::transaction(function () use ($orderId, $restaurant, $paymentMethod): void {
+                $order = Order::query()
+                    ->whereKey($orderId)
+                    ->where('restaurant_id', $restaurant?->id)
+                    ->lockForUpdate()
+                    ->first();
 
-        $this->lastCollectedOrderId = $order->id;
+                if (! $order) {
+                    abort(403);
+                }
+
+                if ($message = $order->paymentCollectionErrorMessage()) {
+                    throw new \DomainException($message);
+                }
+
+                $order->markAsPaid(Auth::id(), $paymentMethod);
+            });
+        } catch (\DomainException $e) {
+            $fresh = $initialOrder->fresh();
+            $alreadyPaid = $fresh && $fresh->status === 'paid';
+
+            $this->lastCollectedOrderId = $orderId;
+            if (! $alreadyPaid) {
+                $this->addError('selectedPaymentMethods.'.$orderId, $e->getMessage());
+            }
+
+            $this->loadPayments();
+            $this->dispatch('notify', type: $alreadyPaid ? 'success' : 'error', message: $e->getMessage());
+
+            return;
+        }
+
+        event(new RestaurantOrdersUpdated((int) $initialOrder->restaurant_id, $orderId, 'paid'));
+
+        $this->lastCollectedOrderId = $orderId;
         $this->loadPayments();
         $this->dispatch('notify', type: 'success', message: 'Cuenta cerrada y boleta lista para imprimir.');
     }
@@ -253,8 +286,11 @@ class PaymentsPanel extends Component
             return;
         }
 
+        if ($this->activeRestaurantId !== null && $this->activeRestaurantId !== $restaurantId) {
+            $this->dispatch('notify', type: 'warning', message: 'La sucursal activa cambió. Se recargó la vista con la nueva sucursal.');
+        }
+
         $this->activeRestaurantId = $restaurantId;
-        $this->lastCollectedOrderId = null;
         $this->loadPayments();
     }
 

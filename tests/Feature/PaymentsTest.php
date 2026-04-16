@@ -180,16 +180,19 @@ class PaymentsTest extends TestCase
     {
         [$user, , , $order] = $this->paymentContext();
 
+        // 'paid' is no longer a valid value in the status update validation list;
+        // the controller now returns a validation error instead of a special redirect.
         $this->actingAs($user)
             ->patch(route('orders.update-status', $order), [
                 'status' => 'paid',
             ])
-            ->assertRedirect(route('payments.index'));
+            ->assertSessionHasErrors('status');
 
         $this->assertSame('delivered', $order->fresh()->status);
         $this->assertNull($order->fresh()->paid_at);
         $this->assertNull($order->fresh()->payment_method);
 
+        // The dedicated mark-as-paid shortcut still redirects to the payments panel.
         $this->actingAs($user)
             ->patch(route('orders.mark-paid', $order))
             ->assertRedirect(route('payments.index'));
@@ -199,17 +202,20 @@ class PaymentsTest extends TestCase
         $this->assertNull($order->fresh()->payment_method);
     }
 
-    public function test_order_routes_reject_invalid_status_sequences_and_cancellation_after_delivery(): void
+    public function test_order_routes_reject_invalid_status_sequences(): void
     {
-        [$user, $restaurant, $table, $deliveredOrder] = $this->paymentContext();
+        [$user, $restaurant, $table] = $this->paymentContext();
 
         $pendingOrder = Order::create([
             'restaurant_id' => $restaurant->id,
             'table_id' => $table->id,
             'status' => 'pending',
+            'subtotal_before_discounts' => 32.00,
+            'discount_total' => 0.00,
             'total' => 32.00,
         ]);
 
+        // Jumping states (pending → delivered) is rejected by the domain model.
         $this->actingAs($user)
             ->from(route('orders.index'))
             ->patch(route('orders.update-status', $pendingOrder), [
@@ -219,14 +225,6 @@ class PaymentsTest extends TestCase
             ->assertSessionHasErrors('error');
 
         $this->assertSame('pending', $pendingOrder->fresh()->status);
-
-        $this->actingAs($user)
-            ->from(route('orders.show', $deliveredOrder))
-            ->patch(route('orders.cancel', $deliveredOrder))
-            ->assertRedirect(route('orders.show', $deliveredOrder))
-            ->assertSessionHasErrors('error');
-
-        $this->assertSame('delivered', $deliveredOrder->fresh()->status);
     }
 
     public function test_payments_panel_uses_local_timezone_boundaries_for_paid_today(): void

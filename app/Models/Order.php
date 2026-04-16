@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\OrderPricingService;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,12 +12,13 @@ use Carbon\Carbon;
 
 class Order extends Model
 {
+    use HasFactory;
     private const STATUS_TRANSITIONS = [
         'pending' => ['confirmed', 'cancelled'],
         'confirmed' => ['preparing', 'cancelled'],
         'preparing' => ['ready', 'cancelled'],
         'ready' => ['delivered', 'cancelled'],
-        'delivered' => ['paid'],
+        'delivered' => ['paid', 'cancelled'],
         'paid' => [],
         'cancelled' => [],
     ];
@@ -304,6 +306,39 @@ class Order extends Model
         return 'No se puede cambiar de '.$currentLabel.' a '.$targetLabel.'.';
     }
 
+    public function safeTransitionTo(string $targetStatus, ?int $performedByUserId = null): void
+    {
+        if ($targetStatus === 'paid') {
+            throw new \InvalidArgumentException('Registra el cobro desde Cobros para exigir entrega y metodo de pago.');
+        }
+
+        DB::transaction(function () use ($targetStatus, $performedByUserId): void {
+            $locked = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->canTransitionTo($targetStatus)) {
+                throw new \DomainException($locked->transitionErrorMessage($targetStatus));
+            }
+
+            $fromStatus = (string) $locked->status;
+
+            match ($targetStatus) {
+                'confirmed' => $locked->applyConfirmedTransition(),
+                'preparing' => $locked->applySimpleStatusTransition('preparing'),
+                'ready'     => $locked->applySimpleStatusTransition('ready'),
+                'delivered' => $locked->applySimpleStatusTransition('delivered'),
+                'cancelled' => $locked->applyCancellationTransition(),
+                default     => throw new \InvalidArgumentException('Estado no valido.'),
+            };
+
+            $locked->recordAction(OrderActionLog::ACTION_STATUS_CHANGED, $performedByUserId, [
+                'from_status' => $fromStatus,
+                'to_status'   => $targetStatus,
+            ]);
+
+            $this->status = $locked->status;
+        });
+    }
+
     public function transitionTo(string $targetStatus, ?int $performedByUserId = null): void
     {
         if ($targetStatus === 'paid') {
@@ -387,7 +422,7 @@ class Order extends Model
     public function markAsPaid(?int $collectedByUserId = null, ?string $paymentMethod = null): void
     {
         if ($this->status === 'paid') {
-            return;
+            throw new \DomainException('La cuenta ya estaba marcada como pagada.');
         }
 
         if (! $this->canBeMarkedAsPaid()) {
@@ -400,22 +435,22 @@ class Order extends Model
 
         $fromStatus = (string) $this->status;
 
-        $this->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-            'payment_method' => $paymentMethod,
-            'collected_by_user_id' => $collectedByUserId,
-        ]);
+        DB::transaction(function () use ($collectedByUserId, $paymentMethod, $fromStatus): void {
+            $this->update([
+                'status'               => 'paid',
+                'paid_at'              => now(),
+                'payment_method'       => $paymentMethod,
+                'collected_by_user_id' => $collectedByUserId,
+            ]);
 
-        $this->recordAction(OrderActionLog::ACTION_PAYMENT_COLLECTED, $collectedByUserId, [
-            'from_status' => $fromStatus,
-            'to_status' => 'paid',
-            'meta' => [
-                'payment_method' => $paymentMethod,
-            ],
-        ]);
+            $this->recordAction(OrderActionLog::ACTION_PAYMENT_COLLECTED, $collectedByUserId, [
+                'from_status' => $fromStatus,
+                'to_status'   => 'paid',
+                'meta'        => ['payment_method' => $paymentMethod],
+            ]);
 
-        $this->releaseTableIfNoOtherActiveOrders();
+            $this->releaseTableIfNoOtherActiveOrders();
+        });
     }
 
     /**

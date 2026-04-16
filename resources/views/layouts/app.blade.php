@@ -46,6 +46,7 @@
         </div>
         @livewireScripts
         @include('partials.toast-notifications')
+        @include('partials.error-overlay')
         @stack('scripts')
     </body>
 </html>

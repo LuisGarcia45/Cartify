@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Events\RestaurantTablesUpdated;
 use DomainException;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,7 @@ use Illuminate\Support\Str;
 
 class Table extends Model
 {
+    use HasFactory;
     public const STATUS_AVAILABLE = 'available';
     public const STATUS_OCCUPIED = 'occupied';
     public const STATUS_RESERVED = 'reserved';
@@ -93,16 +95,12 @@ class Table extends Model
 
     public function hasActiveOrders(): bool
     {
-        if ($this->relationLoaded('currentOrder')) {
-            return $this->currentOrder !== null;
-        }
-
-        return $this->currentOrder()->exists();
+        return $this->orders()->active()->exists();
     }
 
     public function canCreateOrder(): bool
     {
-        return ! $this->hasActiveOrders();
+        return ! $this->orders()->active()->exists();
     }
 
     public function orderCreationErrorMessage(): ?string

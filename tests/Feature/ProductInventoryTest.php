@@ -40,6 +40,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $product->id,
                     'quantity' => 2,
                 ],
@@ -70,6 +71,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $product->id,
                     'quantity' => 1,
                 ],
@@ -215,6 +217,7 @@ class ProductInventoryTest extends TestCase
                 'table_qr' => $table->qr_code,
                 'items' => [
                     [
+                        'item_type' => 'product',
                         'product_id' => $product->id,
                         'quantity' => 1,
                     ],
@@ -253,6 +256,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $product->id,
                     'quantity' => 1,
                 ],
@@ -291,6 +295,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $product->id,
                     'quantity' => 1,
                 ],
@@ -332,6 +337,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $product->id,
                     'quantity' => 2,
                 ],
@@ -397,10 +403,12 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $dessert->id,
                     'quantity' => 2,
                 ],
                 [
+                    'item_type' => 'product',
                     'product_id' => $coffee->id,
                     'quantity' => 1,
                 ],
@@ -464,6 +472,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $dessert->id,
                     'quantity' => 2,
                 ],
@@ -568,6 +577,7 @@ class ProductInventoryTest extends TestCase
             'table_qr' => $table->qr_code,
             'items' => [
                 [
+                    'item_type' => 'product',
                     'product_id' => $dessert->id,
                     'quantity' => 4,
                 ],

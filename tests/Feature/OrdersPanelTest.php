@@ -67,14 +67,14 @@ class OrdersPanelTest extends TestCase
         $this->assertSame('paid', $order->fresh()->status);
     }
 
-    public function test_orders_panel_does_not_cancel_delivered_orders(): void
+    public function test_orders_panel_does_not_cancel_already_cancelled_orders(): void
     {
         [$user, $restaurant, $table, $category] = $this->restaurantContext();
 
         $order = Order::create([
             'restaurant_id' => $restaurant->id,
             'table_id' => $table->id,
-            'status' => 'delivered',
+            'status' => 'cancelled',
             'total' => 22.00,
         ]);
 
@@ -83,7 +83,7 @@ class OrdersPanelTest extends TestCase
             ->call('cancelOrder', $order->id)
             ->assertSet('confirmCancelOrderId', null);
 
-        $this->assertSame('delivered', $order->fresh()->status);
+        $this->assertSame('cancelled', $order->fresh()->status);
     }
 
     public function test_orders_panel_does_not_allow_paid_transition_outside_payments_flow(): void

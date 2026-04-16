@@ -34,7 +34,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'table_qr' => 'required|string',
             'items' => 'required|array|min:1',
-            'items.*.item_type' => 'nullable|in:product,combo',
+            'items.*.item_type' => 'required|in:product,combo',
             'items.*.product_id' => [
                 'nullable',
                 'integer',
@@ -67,13 +67,7 @@ class OrderController extends Controller
 
             $inventory = app(ProductInventoryService::class);
             $pricing = app(OrderPricingService::class);
-            $items = collect($validated['items'])
-                ->map(function (array $item) {
-                    $item['item_type'] = (string) ($item['item_type'] ?? 'product');
-
-                    return $item;
-                })
-                ->all();
+            $items = $validated['items'];
             $combos = $inventory->restaurantCombosForItems($restaurant, $items);
             $products = $inventory->restaurantProductsForItems($restaurant, $items, true, $combos);
             $requestedQuantities = $inventory->requestedQuantities($items, $combos);
@@ -213,19 +207,13 @@ class OrderController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => 'required|in:confirmed,preparing,ready,delivered,paid,cancelled',
+            'status' => 'required|in:confirmed,preparing,ready,delivered,cancelled',
         ]);
 
         $status = $validated['status'];
 
-        if ($status === 'paid') {
-            return redirect()
-                ->route('payments.index')
-                ->with('error', 'Registra el cobro desde Cobros para exigir entrega y método de pago.');
-        }
-
         try {
-            $order->transitionTo($status, (int) Auth::id());
+            $order->safeTransitionTo($status, (int) Auth::id());
         } catch (\DomainException | \InvalidArgumentException $exception) {
             return back()->withErrors(['error' => $exception->getMessage()]);
         }
@@ -270,7 +258,7 @@ class OrderController extends Controller
         }
 
         try {
-            $order->cancel((int) Auth::id());
+            $order->safeTransitionTo('cancelled', (int) Auth::id());
         } catch (\DomainException $exception) {
             return back()->withErrors(['error' => $exception->getMessage()]);
         }

@@ -126,7 +126,7 @@ class OrderPricingService
         return $this->summarize($subtotal, $discounts);
     }
 
-    public function syncOrderTotals(Order $order): void
+    public function syncOrderTotals(Order $order, ?\Carbon\CarbonInterface $pricingMoment = null): void
     {
         $order->loadMissing(['restaurant', 'items.product', 'items.combo', 'allDiscounts.orderPromotion']);
 
@@ -155,34 +155,66 @@ class OrderPricingService
             ->values()
             ->all();
 
-        $order->allDiscounts()
-            ->where('is_automatic', true)
-            ->whereNull('revoked_at')
-            ->delete();
-
         $automaticDiscounts = $order->hasAutomaticPricingLock()
             ? []
             : $this->resolveAutomaticDiscounts(
                 $order->restaurant,
                 $order->items,
                 $subtotal,
-                $order->created_at ?? now(),
+                $pricingMoment ?? $order->created_at ?? now(),
                 $revokedAutomaticPromotionIds,
             );
 
         $pricing = $this->summarize($subtotal, [...$activeManualDiscounts, ...$automaticDiscounts]);
 
-        foreach ($automaticDiscounts as $automaticDiscount) {
-            $persistedAutomaticDiscount = collect($pricing['discounts'])->first(function (array $summaryDiscount) use ($automaticDiscount) {
-                return ! $summaryDiscount['discount_id']
-                    && (int) ($summaryDiscount['order_promotion_id'] ?? 0) === (int) ($automaticDiscount['order_promotion_id'] ?? 0)
-                    && (string) $summaryDiscount['name'] === (string) $automaticDiscount['name'];
+        // Construir mapa de nuevos descuentos automáticos con amounts calculados, keyed by order_promotion_id
+        $newAutomaticByPromotionId = collect($automaticDiscounts)
+            ->mapWithKeys(function (array $discount) use ($pricing) {
+                $summary = collect($pricing['discounts'])->first(
+                    fn (array $d) => ! $d['discount_id']
+                        && (int) ($d['order_promotion_id'] ?? 0) === (int) ($discount['order_promotion_id'] ?? 0)
+                        && (string) $d['name'] === (string) $discount['name']
+                );
+
+                return [
+                    (int) $discount['order_promotion_id'] => [
+                        ...$discount,
+                        'amount' => round((float) ($summary['amount'] ?? 0), 2),
+                    ],
+                ];
             });
 
-            $order->allDiscounts()->create([
-                ...$automaticDiscount,
-                'amount' => round((float) ($persistedAutomaticDiscount['amount'] ?? 0), 2),
-            ]);
+        // Descuentos automáticos activos existentes en DB, keyed by order_promotion_id
+        $existingActiveAutomatic = $order->allDiscounts
+            ->filter(fn (OrderDiscount $d) => $d->is_automatic && ! $d->isRevoked())
+            ->keyBy(fn (OrderDiscount $d) => (int) $d->order_promotion_id);
+
+        // Eliminar solo los que ya no aplican
+        $stalePromotionIds = $existingActiveAutomatic->keys()
+            ->diff($newAutomaticByPromotionId->keys())
+            ->values()
+            ->all();
+
+        if (! empty($stalePromotionIds)) {
+            $order->allDiscounts()
+                ->where('is_automatic', true)
+                ->whereNull('revoked_at')
+                ->whereIn('order_promotion_id', $stalePromotionIds)
+                ->delete();
+        }
+
+        // Actualizar existentes o crear nuevos — preservando IDs
+        foreach ($newAutomaticByPromotionId as $promotionId => $discountData) {
+            if ($existingActiveAutomatic->has($promotionId)) {
+                $existingActiveAutomatic->get($promotionId)->update([
+                    'amount' => $discountData['amount'],
+                    'value'  => $discountData['value'],
+                    'name'   => $discountData['name'],
+                    'type'   => $discountData['type'],
+                ]);
+            } else {
+                $order->allDiscounts()->create($discountData);
+            }
         }
 
         foreach ($pricing['discounts'] as $summaryDiscount) {

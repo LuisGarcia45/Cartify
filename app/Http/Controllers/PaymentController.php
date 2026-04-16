@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PaymentController extends Controller
@@ -36,13 +37,24 @@ class PaymentController extends Controller
             abort(403);
         }
 
-        if ($message = $order->paymentCollectionErrorMessage()) {
+        try {
+            DB::transaction(function () use ($order, $validated, $request): void {
+                $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+                if ($message = $lockedOrder->paymentCollectionErrorMessage()) {
+                    throw new \DomainException($message);
+                }
+
+                $lockedOrder->markAsPaid($request->user()->id, $validated['payment_method']);
+            });
+        } catch (\DomainException $e) {
+            $isAlreadyPaid = $order->fresh()->status === 'paid';
+
             return redirect()
                 ->route('payments.index')
-                ->with($order->status === 'paid' ? 'success' : 'error', $message);
+                ->with($isAlreadyPaid ? 'success' : 'error', $e->getMessage());
         }
 
-        $order->markAsPaid($request->user()->id, $validated['payment_method']);
         event(new RestaurantOrdersUpdated((int) $order->restaurant_id, (int) $order->id, 'paid'));
 
         return redirect()

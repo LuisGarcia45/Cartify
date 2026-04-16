@@ -2,6 +2,7 @@ import './bootstrap';
 import 'iconify-icon';
 import Chart from 'chart.js/auto';
 import { initToastNotifications } from './modules/toast-notifications';
+import { initErrorOverlay } from './modules/error-overlay';
 import { initReportsPage } from './modules/reports-page';
 import { initMenuIndexPage } from './modules/menu-index-page';
 import { initMenuCategoryPage } from './modules/menu-category-page';
@@ -17,6 +18,7 @@ import { initWelcomePage } from './modules/welcome-page';
 window.Chart = Chart;
 
 function initPageModules() {
+	initErrorOverlay();
 	initToastNotifications();
 	initReportsPage();
 	initMenuIndexPage();

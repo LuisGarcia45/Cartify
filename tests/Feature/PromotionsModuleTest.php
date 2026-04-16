@@ -584,7 +584,7 @@ class PromotionsModuleTest extends TestCase
             ->set('publicMenuPromoOpportunityPrimaryCustomIconShape', 'circle')
             ->set('publicMenuPromoOpportunityPrimaryUpload', UploadedFile::fake()->createWithContent(
                 'opportunity-primary.png',
-                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9s0N2V0AAAAASUVORK5CYII=')
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQI12P4z8AAAAMBAQAY3Y2wAAAAAElFTkSuQmCC')
             ))
             ->call('save')
             ->assertHasNoErrors();
